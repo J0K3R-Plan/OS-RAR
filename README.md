@@ -2,7 +2,7 @@
 <h1 align="center">OS RAR</h1>
 <p align="center">Archive packen und entpacken auf dem Mac, mit klassischer Oberfläche.</p>
 
-*English: OS RAR is a native macOS archive manager with a German interface. It extracts RAR, ZIP, 7z, TAR and more, and creates ZIP, 7z and TAR archives. It cannot create RAR files.*
+<p align="center"><b>Deutsch</b> | <a href="README.en.md">English</a></p>
 
 ![Hauptfenster von OS RAR](Bilder/hauptfenster.png)
 
@@ -15,6 +15,7 @@
 - Dateien in Archiven hinzufügen und löschen
 - Archive auf Fehler testen
 - Dateien mit der Maus hinein- und herausziehen
+- Oberfläche auf Deutsch, Englisch, Spanisch und Russisch
 - Bei vorhandenen Dateien: überschreiben, überspringen oder umbenennen
 
 <p align="center"><img src="Bilder/packen.png" width="420" alt="Dialog zum Packen"></p>
@@ -33,10 +34,14 @@ Mehrteilige Archive (`.part1.rar`, `.r00`, `.7z.001`) werden erkannt, wenn alle 
 
 ## Installation
 
-1. Unter **Releases** die Datei `OS RAR Installer.pkg` laden und öffnen.
+1. Unter **Releases** die Datei `OS-RAR-Installer.pkg` laden und öffnen.
 2. Der Installer ist nicht von Apple beglaubigt, deshalb blockiert macOS ihn zuerst. Unter **Systemeinstellungen > Datenschutz & Sicherheit** auf **Dennoch öffnen** klicken.
 
 Voraussetzung ist macOS 13 oder neuer, mit Apple-Chip oder Intel-Prozessor.
+
+## Sprache einstellen
+
+OS RAR startet in der Sprache deines Macs. Ändern lässt sie sich im Menü **OS RAR > Sprache (Language)**, danach startet die App neu.
 
 ## Selbst bauen
 
