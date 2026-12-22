@@ -3,9 +3,6 @@ import UniformTypeIdentifiers
 
 struct Row { var name: String; var isDir: Bool; var size: Int64?; var date: Date?; var kind: String; var url: URL?; var path: String?; var encrypted = false; var isUp = false }
 
-let byteFormat: ByteCountFormatter = { let f = ByteCountFormatter(); f.countStyle = .file; return f }()
-func bytes(_ n: Int64) -> String { byteFormat.string(fromByteCount: n) }
-
 final class FileTable: NSTableView {
     var onOpen: () -> Void = {}, onUp: () -> Void = {}
     override func keyDown(with e: NSEvent) {
@@ -50,20 +47,20 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
     // MARK: Aufbau
 
     private func build(_ c: NSView) {
-        let up = NSButton(image: NSImage(systemSymbolName: "arrow.up", accessibilityDescription: "Eine Ebene höher")!, target: self, action: #selector(goUp(_:)))
-        up.toolTip = "Eine Ebene höher (Rücktaste)"
+        let up = NSButton(image: NSImage(systemSymbolName: "arrow.up", accessibilityDescription: L("Eine Ebene höher"))!, target: self, action: #selector(goUp(_:)))
+        up.toolTip = L("Eine Ebene höher (Rücktaste)")
         address.target = self; address.action = #selector(goAddress); address.cell?.sendsActionOnEndEditing = false
-        address.lineBreakMode = .byTruncatingHead; address.setAccessibilityLabel("Adresse")
+        address.lineBreakMode = .byTruncatingHead; address.setAccessibilityLabel(L("Adresse"))
         addressIcon.widthAnchor.constraint(equalToConstant: 18).isActive = true
         addressIcon.heightAnchor.constraint(equalToConstant: 18).isActive = true
-        search.placeholderString = "Suchen"; search.delegate = self
+        search.placeholderString = L("Suchen"); search.delegate = self
         search.widthAnchor.constraint(equalToConstant: 190).isActive = true
         address.setContentHuggingPriority(.init(1), for: .horizontal)
         address.setContentCompressionResistancePriority(.init(1), for: .horizontal)
         let top = NSStackView(views: [up, addressIcon, address, search])
         top.edgeInsets = NSEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
 
-        for (id, title, width) in [("name", "Name", 380.0), ("size", "Größe", 100), ("kind", "Typ", 190), ("date", "Geändert", 150)] {
+        for (id, title, width) in [("name", L("Name"), 380.0), ("size", L("Größe"), 100), ("kind", L("Typ"), 190), ("date", L("Geändert"), 150)] {
             let col = NSTableColumn(identifier: .init(id)); col.title = title; col.width = width; col.minWidth = 60
             col.sortDescriptorPrototype = NSSortDescriptor(key: id, ascending: true)
             if id == "size" { col.headerCell.alignment = .right }
@@ -77,8 +74,8 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
         table.registerForDraggedTypes([.fileURL])
         table.setDraggingSourceOperationMask(.copy, forLocal: false)
         let m = NSMenu()
-        for (t, a) in [("Öffnen", #selector(openSelected(_:))), ("Hinzufügen …", #selector(add(_:))), ("Entpacken nach …", #selector(extract(_:))), ("Hier entpacken", #selector(extractHere(_:))),
-                       ("Testen", #selector(test(_:))), ("Info", #selector(info(_:))), ("Löschen", #selector(remove(_:)))] {
+        for (t, a) in [(L("Öffnen"), #selector(openSelected(_:))), (L("Hinzufügen …"), #selector(add(_:))), (L("Entpacken nach …"), #selector(extract(_:))), (L("Hier entpacken"), #selector(extractHere(_:))),
+                       (L("Testen"), #selector(test(_:))), (L("Info"), #selector(info(_:))), (L("Löschen"), #selector(remove(_:)))] {
             m.addItem(withTitle: t, action: a, keyEquivalent: "").target = self
         }
         table.menu = m
@@ -101,13 +98,13 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
     }
 
     private static let tools: [(String, String, String, NSColor, Selector, String)] = [
-        ("add", "Hinzufügen", "shippingbox.fill", .systemTeal, #selector(add(_:)), "Dateien zu einem Archiv packen"),
-        ("extract", "Entpacken nach", "tray.and.arrow.up.fill", .systemBlue, #selector(extract(_:)), "Archiv in einen Ordner entpacken"),
-        ("test", "Testen", "checkmark.seal.fill", .systemGreen, #selector(test(_:)), "Archiv auf Fehler prüfen"),
-        ("view", "Ansehen", "eye.fill", .systemIndigo, #selector(openSelected(_:)), "Auswahl öffnen"),
-        ("delete", "Löschen", "trash.fill", .systemRed, #selector(remove(_:)), "Auswahl löschen"),
-        ("find", "Suchen", "magnifyingglass", .systemOrange, #selector(find(_:)), "Dateien suchen"),
-        ("info", "Info", "info.circle.fill", .systemGray, #selector(info(_:)), "Informationen anzeigen")]
+        ("add", L("Hinzufügen"), "shippingbox.fill", .systemTeal, #selector(add(_:)), L("Dateien zu einem Archiv packen")),
+        ("extract", L("Entpacken nach"), "tray.and.arrow.up.fill", .systemBlue, #selector(extract(_:)), L("Archiv in einen Ordner entpacken")),
+        ("test", L("Testen"), "checkmark.seal.fill", .systemGreen, #selector(test(_:)), L("Archiv auf Fehler prüfen")),
+        ("view", L("Ansehen"), "eye.fill", .systemIndigo, #selector(openSelected(_:)), L("Auswahl öffnen")),
+        ("delete", L("Löschen"), "trash.fill", .systemRed, #selector(remove(_:)), L("Auswahl löschen")),
+        ("find", L("Suchen"), "magnifyingglass", .systemOrange, #selector(find(_:)), L("Dateien suchen")),
+        ("info", L("Info"), "info.circle.fill", .systemGray, #selector(info(_:)), L("Informationen anzeigen"))]
 
     func toolbarDefaultItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { Self.tools.map { .init($0.0) } }
     func toolbarAllowedItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarDefaultItemIdentifiers(t) }
@@ -141,10 +138,10 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
     private var selected: [Row] { table.selectedRowIndexes.compactMap { rows.indices.contains($0) && !rows[$0].isUp ? rows[$0] : nil } }
 
     private func kind(_ name: String, _ isDir: Bool) -> String {
-        if isDir { return "Ordner" }
+        if isDir { return L("Ordner") }
         let e = (name as NSString).pathExtension
         if let d = UTType(filenameExtension: e)?.localizedDescription, !e.isEmpty { return d }
-        return e.isEmpty ? "Datei" : e.uppercased() + "-Datei"
+        return e.isEmpty ? L("Datei") : L("%@-Datei", e.uppercased())
     }
 
     func reload(keepSelection: Bool = false) {
@@ -173,7 +170,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
                            date: v?.contentModificationDate, kind: kind(u.lastPathComponent, dir), url: u)
             }
         } catch {
-            DispatchQueue.main.async { self.alert("Der Ordner lässt sich nicht öffnen.", error.localizedDescription) }
+            DispatchQueue.main.async { self.alert(L("Der Ordner lässt sich nicht öffnen."), error.localizedDescription) }
             return []
         }
     }
@@ -181,7 +178,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
     private func archiveRows(_ a: ArchiveInfo) -> [Row] {
         let q = search.stringValue
         func row(_ i: ArchiveItem, _ n: String) -> Row {
-            Row(name: n, isDir: i.isDir, size: i.isDir ? nil : i.size, date: i.date, kind: i.isLink ? "Verweis" : kind(n, i.isDir), path: i.path, encrypted: i.encrypted)
+            Row(name: n, isDir: i.isDir, size: i.isDir ? nil : i.size, date: i.date, kind: i.isLink ? L("Verweis") : kind(n, i.isDir), path: i.path, encrypted: i.encrypted)
         }
         if !q.isEmpty { return a.items.map { row($0, $0.path) } }   // Suche durch das ganze Archiv
         var out: [String: Row] = [:], sums: [String: Int64] = [:]
@@ -192,7 +189,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
             if let s = rest.firstIndex(of: "/") {
                 let n = String(rest[..<s])
                 sums[n, default: 0] += i.size ?? 0
-                if out[n] == nil { out[n] = Row(name: n, isDir: true, size: nil, date: nil, kind: "Ordner", path: pre + n) }
+                if out[n] == nil { out[n] = Row(name: n, isDir: true, size: nil, date: nil, kind: L("Ordner"), path: pre + n) }
             } else {
                 let n = String(rest)
                 out[n] = row(i, n)
@@ -222,7 +219,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
                 return o == (d.ascending ? .orderedAscending : .orderedDescending)
             }
         }
-        if q.isEmpty, archive != nil || folder.path != "/" { r.insert(Row(name: "..", isDir: true, kind: "Eine Ebene höher", isUp: true), at: 0) }
+        if q.isEmpty, archive != nil || folder.path != "/" { r.insert(Row(name: "..", isDir: true, kind: L("Eine Ebene höher"), isUp: true), at: 0) }
         rows = r
         table.reloadData()
         updateStatus()
@@ -231,15 +228,15 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
     private func updateStatus() {
         func sum(_ r: [Row]) -> String {
             let d = r.filter(\.isDir).count, f = r.count - d
-            return "\(d) Ordner, \(f) \(f == 1 ? "Datei" : "Dateien"), \(bytes(r.reduce(0) { $0 + ($1.size ?? 0) }))"
+            return L("Ordner: %d, Dateien: %d, %@", d, f, bytes(r.reduce(0) { $0 + ($1.size ?? 0) }))
         }
         let s = selected
-        var left = s.isEmpty ? "Nichts ausgewählt" : "Ausgewählt: " + sum(s)
+        var left = s.isEmpty ? L("Nichts ausgewählt") : L("Ausgewählt: %@", sum(s))
         if let a = archive {
-            left = "\(a.formatName)\(a.encrypted ? ", verschlüsselt" : "")\(a.canModify ? "" : ", nur lesbar")  |  " + left
+            left = a.formatName + (a.encrypted ? ", " + L("verschlüsselt") : "") + (a.canModify ? "" : ", " + L("nur lesbar")) + "  |  " + left
         }
         status.stringValue = left
-        total.stringValue = "Gesamt: " + sum(rows.filter { !$0.isUp })
+        total.stringValue = L("Gesamt: %@", sum(rows.filter { !$0.isUp }))
     }
 
     func controlTextDidChange(_ n: Notification) {
@@ -251,7 +248,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
     func numberOfRows(in t: NSTableView) -> Int { rows.count }
     func tableViewSelectionDidChange(_ n: Notification) { updateStatus() }
     func tableView(_ t: NSTableView, sortDescriptorsDidChange o: [NSSortDescriptor]) { filter() }
-    private let dates: DateFormatter = { let d = DateFormatter(); d.locale = Locale(identifier: "de_DE"); d.dateFormat = "dd.MM.yyyy HH:mm"; return d }()
+    private let dates: DateFormatter = { let d = DateFormatter(); d.locale = Locale(identifier: "en_US_POSIX"); d.dateFormat = L("dd.MM.yyyy HH:mm"); return d }()
 
     func tableView(_ t: NSTableView, viewFor c: NSTableColumn?, row i: Int) -> NSView? {
         guard let id = c?.identifier else { return nil }
@@ -277,7 +274,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
         switch id.rawValue {
         case "name":
             v.textField?.stringValue = r.name + (r.encrypted ? " *" : "")
-            v.toolTip = r.encrypted ? "Mit Passwort geschützt" : nil
+            v.toolTip = r.encrypted ? L("Mit Passwort geschützt") : nil
             v.imageView?.image = r.isUp ? NSImage(systemSymbolName: "arrow.turn.left.up", accessibilityDescription: nil)
                 : r.url.map { NSWorkspace.shared.icon(forFile: $0.path) }
                 ?? NSWorkspace.shared.icon(for: r.isDir ? .folder : UTType(filenameExtension: (r.name as NSString).pathExtension) ?? .data)
@@ -297,10 +294,10 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
 
     func open(archive u: URL) {
         guard !busy else { NSSound.beep(); return }
-        job("Archiv wird gelesen", { try Engine.list(u, progress: $0) }) { [self] i in
+        job(L("Archiv wird gelesen"), { try Engine.list(u, progress: $0) }) { [self] i in
             archive = i; inner = ""; password = nil; folder = u.deletingLastPathComponent(); search.stringValue = ""
             reload()
-            if i.unsafeCount > 0 { alert("Vorsicht bei diesem Archiv", "\(i.unsafeCount) Einträge haben unsichere Pfade und werden weder angezeigt noch entpackt.") }
+            if i.unsafeCount > 0 { alert(L("Vorsicht bei diesem Archiv"), L("Einträge mit unsicheren Pfaden: %d. Sie werden weder angezeigt noch entpackt.", i.unsafeCount)) }
         }
     }
 
@@ -330,12 +327,12 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
         if FileManager.default.fileExists(atPath: p, isDirectory: &d) {
             d.boolValue ? show(folder: URL(fileURLWithPath: p)) : open(archive: URL(fileURLWithPath: p))
             window?.makeFirstResponder(table)
-        } else { alert("Diesen Ort gibt es nicht.", p) }
+        } else { alert(L("Diesen Ort gibt es nicht."), p) }
     }
 
     @objc func openDocument(_ s: Any?) {
         guard !busy else { return }
-        let p = NSOpenPanel(); p.canChooseDirectories = true; p.prompt = "Öffnen"
+        let p = NSOpenPanel(); p.canChooseDirectories = true; p.prompt = L("Öffnen")
         if p.runModal() == .OK, let u = p.url { u.hasDirectoryPath ? show(folder: u) : open(archive: u) }
     }
 
@@ -350,7 +347,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
         } else if let p = r.path, let a = archive {
             if r.isDir { inner = p; search.stringValue = ""; reload(); return }
             let tmp = newTemp(), known = password
-            job("Datei wird entpackt", { [self] pr -> String? in
+            job(L("Datei wird entpackt"), { [self] pr -> String? in
                 let pw = try unlock(a, known, pr)
                 let rep = try Engine.extract(a.url, selection: [p], strip: (p as NSString).deletingLastPathComponent, to: tmp, mode: .overwrite, password: pw, progress: pr)
                 if let x = rep.problems.first { throw PackError.message(x) }
@@ -386,7 +383,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
                 switch r {
                 case .success(let v): done(v)
                 case .failure(PackError.cancelled): if archive == nil { reload(keepSelection: true) }
-                case .failure(let e): if archive == nil { reload(keepSelection: true) }; alert("Das hat nicht geklappt.", e.localizedDescription)
+                case .failure(let e): if archive == nil { reload(keepSelection: true) }; alert(L("Das hat nicht geklappt."), e.localizedDescription)
                 }
             }
         }
@@ -395,15 +392,15 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
     /// Fragt auf dem Arbeitsthread nach dem Passwort, bis es stimmt.
     private func unlock(_ a: ArchiveInfo, _ known: String?, _ p: JobProgress) throws -> String? {
         guard a.encrypted else { return nil }
-        guard a.passwordSupported else { throw PackError.message("Verschlüsselte \(a.formatName)-Archive werden nicht unterstützt. Passwörter funktionieren nur bei ZIP.") }
+        guard a.passwordSupported else { throw PackError.message(L("Verschlüsselte %@-Archive werden nicht unterstützt. Passwörter funktionieren nur bei ZIP.", a.formatName)) }
         if let known, try Engine.passwordWorks(a.url, known) { return known }
         var wrong = false
         while true {
             let pw: String? = DispatchQueue.main.sync {
-                let al = NSAlert(); al.messageText = wrong ? "Das Passwort ist falsch" : "Passwort eingeben"
-                al.informativeText = "„\(a.url.lastPathComponent)“ ist geschützt."
+                let al = NSAlert(); al.messageText = wrong ? L("Das Passwort ist falsch") : L("Passwort eingeben")
+                al.informativeText = L("%@ ist geschützt.", quoted(a.url.lastPathComponent))
                 let f = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
-                al.accessoryView = f; al.addButton(withTitle: "OK"); al.addButton(withTitle: "Abbrechen")
+                al.accessoryView = f; al.addButton(withTitle: "OK"); al.addButton(withTitle: L("Abbrechen"))
                 al.window.initialFirstResponder = f
                 return al.runModal() == .alertFirstButtonReturn ? f.stringValue : nil
             }
@@ -416,10 +413,10 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
 
     private func conflict(_ path: String) -> ConflictAnswer? {
         DispatchQueue.main.sync {
-            let a = NSAlert(); a.messageText = "„\((path as NSString).lastPathComponent)“ gibt es schon."
-            a.informativeText = "Ort: \((path as NSString).deletingLastPathComponent)"
-            for t in ["Überschreiben", "Überspringen", "Umbenennen", "Abbrechen"] { a.addButton(withTitle: t) }
-            a.showsSuppressionButton = true; a.suppressionButton?.title = "Für alle weiteren Dateien übernehmen"
+            let a = NSAlert(); a.messageText = L("%@ gibt es schon.", quoted((path as NSString).lastPathComponent))
+            a.informativeText = L("Ort: %@", (path as NSString).deletingLastPathComponent)
+            for t in [L("Überschreiben"), L("Überspringen"), L("Umbenennen"), L("Abbrechen")] { a.addButton(withTitle: t) }
+            a.showsSuppressionButton = true; a.suppressionButton?.title = L("Für alle weiteren Dateien übernehmen")
             let i = a.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
             guard i < 3 else { return nil }
             return ConflictAnswer(mode: [.overwrite, .skip, .rename][i], forAll: a.suppressionButton?.state == .on)
@@ -432,12 +429,12 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
     }
     private func confirm(_ t: String, _ s: String, _ ok: String) -> Bool {
         let a = NSAlert(); a.messageText = t; a.informativeText = s
-        a.addButton(withTitle: ok); a.addButton(withTitle: "Abbrechen")
+        a.addButton(withTitle: ok); a.addButton(withTitle: L("Abbrechen"))
         return a.runModal() == .alertFirstButtonReturn
     }
     private func problems(_ title: String, _ p: [String]) {
         guard !p.isEmpty else { return }
-        alert(title, p.prefix(12).joined(separator: "\n") + (p.count > 12 ? "\n… und \(p.count - 12) weitere" : ""))
+        alert(title, p.prefix(12).joined(separator: "\n") + (p.count > 12 ? "\n" + L("… und %d weitere", p.count - 12) : ""))
     }
 
     // MARK: Befehle
@@ -446,8 +443,8 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
         guard !busy else { return }
         var files = archive == nil ? selected.compactMap(\.url) : []
         if files.isEmpty {
-            let p = NSOpenPanel(); p.canChooseDirectories = true; p.allowsMultipleSelection = true; p.prompt = "Hinzufügen"
-            p.message = "Welche Dateien oder Ordner sollen ins Archiv?"
+            let p = NSOpenPanel(); p.canChooseDirectories = true; p.allowsMultipleSelection = true; p.prompt = L("Hinzufügen")
+            p.message = L("Welche Dateien oder Ordner sollen ins Archiv?")
             guard p.runModal() == .OK else { return }
             files = p.urls
         }
@@ -456,23 +453,23 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
 
     func pack(_ files: [URL]) {
         guard !busy, !files.isEmpty, let w = window, let o = AddDialog(files: files, folder: files[0].deletingLastPathComponent()).run(on: w) else { return }
-        if files.contains(where: { $0.standardizedFileURL == o.output.standardizedFileURL }) { alert("Das Archiv kann nicht sich selbst enthalten.", "Bitte wähle einen anderen Namen."); return }
+        if files.contains(where: { $0.standardizedFileURL == o.output.standardizedFileURL }) { alert(L("Das Archiv kann nicht sich selbst enthalten."), L("Bitte wähle einen anderen Namen.")); return }
         if FileManager.default.fileExists(atPath: o.output.path),
-           !confirm("„\(o.output.lastPathComponent)“ gibt es schon.", "Beim Ersetzen geht der bisherige Inhalt verloren.", "Ersetzen") { return }
-        job("Archiv wird erstellt", { try Engine.create(o.output, format: o.format, level: o.level, password: o.password, files: files, progress: $0) }) { [self] r in
+           !confirm(L("%@ gibt es schon.", quoted(o.output.lastPathComponent)), L("Beim Ersetzen geht der bisherige Inhalt verloren."), L("Ersetzen")) { return }
+        job(L("Archiv wird erstellt"), { try Engine.create(o.output, format: o.format, level: o.level, password: o.password, files: files, progress: $0) }) { [self] r in
             show(folder: o.output.deletingLastPathComponent())
             if let i = rows.firstIndex(where: { $0.name == o.output.lastPathComponent }) { table.selectRowIndexes([i], byExtendingSelection: false); table.scrollRowToVisible(i) }
             if r.problems.isEmpty {
-                if o.trash { NSWorkspace.shared.recycle(files) { _, e in DispatchQueue.main.async { self.reload(keepSelection: true); if let e { self.alert("Die Originale konnten nicht in den Papierkorb gelegt werden.", e.localizedDescription) } } } }
-            } else { problems(o.trash ? "Nicht alles wurde gepackt. Die Originale bleiben deshalb erhalten." : "Nicht alles wurde gepackt.", r.problems) }
+                if o.trash { NSWorkspace.shared.recycle(files) { _, e in DispatchQueue.main.async { self.reload(keepSelection: true); if let e { self.alert(L("Die Originale konnten nicht in den Papierkorb gelegt werden."), e.localizedDescription) } } } }
+            } else { problems(o.trash ? L("Nicht alles wurde gepackt. Die Originale bleiben deshalb erhalten.") : L("Nicht alles wurde gepackt."), r.problems) }
         }
     }
 
     private func addToArchive(_ files: [URL], ask: Bool) {
-        guard let a = archive, a.canModify else { alert("Dieses Archiv kann nur gelesen werden.", "Hinzufügen geht bei ZIP, 7z und TAR ohne Passwort."); return }
-        if ask, !confirm("\(files.count == 1 ? "„\(files[0].lastPathComponent)“" : "\(files.count) Objekte") hinzufügen?", "Gleichnamige Dateien im Archiv werden ersetzt.", "Hinzufügen") { return }
+        guard let a = archive, a.canModify else { alert(L("Dieses Archiv kann nur gelesen werden."), L("Hinzufügen geht bei ZIP, 7z und TAR ohne Passwort.")); return }
+        if ask, !confirm(L("%@ hinzufügen?", files.count == 1 ? quoted(files[0].lastPathComponent) : L("%d Objekte", files.count)), L("Gleichnamige Dateien im Archiv werden ersetzt."), L("Hinzufügen")) { return }
         let pre = inner
-        change("Dateien werden hinzugefügt") { try Engine.modify(a, add: files, prefix: pre, progress: $0) }
+        change(L("Dateien werden hinzugefügt")) { try Engine.modify(a, add: files, prefix: pre, progress: $0) }
     }
 
     private func change(_ title: String, _ work: @escaping (JobProgress) throws -> Report) {
@@ -480,21 +477,21 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
         job(title, { p in (try work(p), try Engine.list(u, progress: p)) }) { [self] r, i in
             archive = i
             while !inner.isEmpty, !i.items.contains(where: { $0.path == inner || $0.path.hasPrefix(inner + "/") }) { inner = (inner as NSString).deletingLastPathComponent }
-            reload(); problems("Nicht alles wurde hinzugefügt.", r.problems)
+            reload(); problems(L("Nicht alles wurde hinzugefügt."), r.problems)
         }
     }
 
     @objc func remove(_ s: Any?) {
         let sel = selected
         guard !busy, !sel.isEmpty else { return }
-        let what = sel.count == 1 ? "„\(sel[0].name)“" : "\(sel.count) Objekte"
+        let what = sel.count == 1 ? quoted(sel[0].name) : L("%d Objekte", sel.count)
         if let a = archive {
-            guard a.canModify, confirm("\(what) aus dem Archiv löschen?", "Das lässt sich nicht rückgängig machen.", "Löschen") else { return }
-            change("Dateien werden gelöscht") { try Engine.modify(a, remove: Set(sel.compactMap(\.path)), progress: $0) }
+            guard a.canModify, confirm(L("%@ aus dem Archiv löschen?", what), L("Das lässt sich nicht rückgängig machen."), L("Löschen")) else { return }
+            change(L("Dateien werden gelöscht")) { try Engine.modify(a, remove: Set(sel.compactMap(\.path)), progress: $0) }
         } else {
-            guard confirm("\(what) in den Papierkorb legen?", "", "In den Papierkorb") else { return }
+            guard confirm(L("%@ in den Papierkorb legen?", what), "", L("In den Papierkorb")) else { return }
             NSWorkspace.shared.recycle(sel.compactMap(\.url)) { _, e in
-                DispatchQueue.main.async { self.reload(); if let e { self.alert("Löschen nicht möglich.", e.localizedDescription) } }
+                DispatchQueue.main.async { self.reload(); if let e { self.alert(L("Löschen nicht möglich."), e.localizedDescription) } }
             }
         }
     }
@@ -504,13 +501,13 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
         let sel = selected, base: URL, title: String, sub: String
         if let a = archive {
             base = a.url.path.hasPrefix(FileManager.default.temporaryDirectory.path) ? FileManager.default.homeDirectoryForCurrentUser : folder
-            title = sel.isEmpty ? "„\(a.url.lastPathComponent)“ entpacken" : "\(sel.count) ausgewählte Objekte entpacken"
-            sub = "In neuen Ordner „\(Engine.baseName(a.url))“ entpacken"
+            title = L("%@ entpacken", sel.isEmpty ? quoted(a.url.lastPathComponent) : L("%d Objekte", sel.count))
+            sub = L("In neuen Ordner %@ entpacken", quoted(Engine.baseName(a.url)))
         } else {
             let u = sel.compactMap(\.url).filter(Engine.isArchive)
             guard !u.isEmpty else { return }
-            base = folder; title = u.count == 1 ? "„\(u[0].lastPathComponent)“ entpacken" : "\(u.count) Archive entpacken"
-            sub = u.count == 1 ? "In neuen Ordner „\(Engine.baseName(u[0]))“ entpacken" : "Jedes Archiv in einen eigenen Ordner entpacken"
+            base = folder; title = L("%@ entpacken", u.count == 1 ? quoted(u[0].lastPathComponent) : L("%d Objekte", u.count))
+            sub = u.count == 1 ? L("In neuen Ordner %@ entpacken", quoted(Engine.baseName(u[0]))) : L("Jedes Archiv in einen eigenen Ordner entpacken")
         }
         guard let o = ExtractDialog(title: title, folder: base, subfolder: sub).run(on: w) else { return }
         startExtract(o)
@@ -525,7 +522,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
         let picks: Set<String>? = open == nil || sel.isEmpty ? nil : Set(sel.compactMap(\.path))
         let urls = open.map { [$0.url] } ?? sel.compactMap(\.url).filter(Engine.isArchive)
         guard !urls.isEmpty else { return }
-        job("Archiv wird entpackt", { [self] p -> (Report, String?) in
+        job(L("Archiv wird entpackt"), { [self] p -> (Report, String?) in
             var sum = Report(), pw = known
             for u in urls {
                 let i = try open ?? Engine.list(u, progress: p)
@@ -538,8 +535,8 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
             return (sum, pw)
         }) { [self] r, pw in
             if archive != nil { password = pw } else { reload(keepSelection: true) }
-            status.stringValue = "\(r.files) \(r.files == 1 ? "Datei" : "Dateien") entpackt" + (r.skipped > 0 ? ", \(r.skipped) übersprungen" : "")
-            problems("Beim Entpacken gab es Probleme.", r.problems)
+            status.stringValue = L("Entpackte Dateien: %d", r.files) + (r.skipped > 0 ? ", " + L("übersprungen: %d", r.skipped) : "")
+            problems(L("Beim Entpacken gab es Probleme."), r.problems)
             if o.reveal { NSWorkspace.shared.open(o.subfolder && urls.count == 1 ? o.dest.appendingPathComponent(Engine.baseName(urls[0])) : o.dest) }
         }
     }
@@ -549,7 +546,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
         let open = archive, known = password
         let urls = open.map { [$0.url] } ?? selected.compactMap(\.url).filter(Engine.isArchive)
         guard !urls.isEmpty else { return }
-        job("Archiv wird getestet", { [self] p -> Report in
+        job(L("Archiv wird getestet"), { [self] p -> Report in
             var sum = Report()
             for u in urls {
                 let i = try open ?? Engine.list(u, progress: p)
@@ -558,7 +555,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
             }
             return sum
         }) { [self] r in
-            r.problems.isEmpty ? alert("Keine Fehler gefunden", "\(r.files) \(r.files == 1 ? "Datei" : "Dateien") geprüft.") : problems("Das Archiv ist beschädigt.", r.problems)
+            r.problems.isEmpty ? alert(L("Keine Fehler gefunden"), L("Geprüfte Dateien: %d", r.files)) : problems(L("Das Archiv ist beschädigt."), r.problems)
         }
     }
 
@@ -566,19 +563,16 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
         guard !busy else { return }
         func show(_ i: ArchiveInfo) {
             let f = i.items.filter { !$0.isDir }, size = f.reduce(Int64(0)) { $0 + ($1.size ?? 0) }
-            alert(i.url.lastPathComponent, """
-            Format: \(i.formatName)
-            Inhalt: \(f.count) \(f.count == 1 ? "Datei" : "Dateien"), \(i.items.count - f.count) Ordner
-            Entpackt: \(bytes(size))
-            Gepackt: \(bytes(i.packedSize))\(size > 0 ? " (\(Int((Double(i.packedSize) / Double(size) * 100).rounded())) %)" : "")
-            Passwort: \(i.encrypted ? "ja" : "nein")
-            Änderbar: \(i.canModify ? "ja" : "nein")
-            """)
+            let yes = { (b: Bool) in b ? L("ja") : L("nein") }
+            alert(i.url.lastPathComponent, [
+                L("Format: %@", i.formatName), L("Dateien: %d", f.count), L("Ordner: %d", i.items.count - f.count), L("Entpackt: %@", bytes(size)),
+                L("Gepackt: %@", bytes(i.packedSize)) + (size > 0 ? " (\(Int((Double(i.packedSize) / Double(size) * 100).rounded())) %)" : ""),
+                L("Passwort: %@", yes(i.encrypted)), L("Änderbar: %@", yes(i.canModify))].joined(separator: "\n"))
         }
         if let a = archive { show(a); return }
         guard selected.count == 1, let r = selected.first, let u = r.url else { return }
-        if Engine.isArchive(u) { job("Archiv wird gelesen", { try Engine.list(u, progress: $0) }, done: show) }
-        else { alert(r.name, "Typ: \(r.kind)" + (r.size.map { "\nGröße: \(bytes($0))" } ?? "") + (r.date.map { "\nGeändert: \(dates.string(from: $0))" } ?? "")) }
+        if Engine.isArchive(u) { job(L("Archiv wird gelesen"), { try Engine.list(u, progress: $0) }, done: show) }
+        else { alert(r.name, L("Typ: %@", r.kind) + (r.size.map { "\n" + L("Größe: %@", bytes($0)) } ?? "") + (r.date.map { "\n" + L("Geändert: %@", dates.string(from: $0)) } ?? "")) }
     }
 
     // MARK: Ziehen und Ablegen
@@ -607,7 +601,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
     }
     func operationQueue(for f: NSFilePromiseProvider) -> OperationQueue { promiseQueue }
     func filePromiseProvider(_ f: NSFilePromiseProvider, fileNameForType t: String) -> String {
-        ((f.userInfo as? (ArchiveInfo, String))?.1 as NSString?)?.lastPathComponent ?? "Datei"
+        ((f.userInfo as? (ArchiveInfo, String))?.1 as NSString?)?.lastPathComponent ?? L("Datei")
     }
     func filePromiseProvider(_ f: NSFilePromiseProvider, writePromiseTo url: URL, completionHandler done: @escaping (Error?) -> Void) {
         guard let (a, p) = f.userInfo as? (ArchiveInfo, String) else { done(PackError.cancelled); return }
@@ -622,7 +616,7 @@ final class Browser: NSWindowController, NSWindowDelegate, NSTableViewDataSource
         } catch {
             done(error)
             if case PackError.cancelled = error { return }
-            DispatchQueue.main.async { self.alert("Das Herausziehen hat nicht geklappt.", error.localizedDescription) }
+            DispatchQueue.main.async { self.alert(L("Das Herausziehen hat nicht geklappt."), error.localizedDescription) }
         }
     }
 

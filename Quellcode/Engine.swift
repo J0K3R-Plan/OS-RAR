@@ -7,8 +7,8 @@ enum PackError: LocalizedError {
     case password, cancelled, message(String)
     var errorDescription: String? {
         switch self {
-        case .password: return "Das Passwort fehlt oder ist falsch."
-        case .cancelled: return "Der Vorgang wurde abgebrochen."
+        case .password: return L("Das Passwort fehlt oder ist falsch.")
+        case .cancelled: return L("Der Vorgang wurde abgebrochen.")
         case .message(let m): return m
         }
     }
@@ -23,7 +23,7 @@ enum ArchiveFormat: String, CaseIterable {
         case .tarGz: return "TAR.GZ"
         case .tarBz2: return "TAR.BZ2"
         case .tarXz: return "TAR.XZ"
-        case .tar: return "TAR (ohne Kompression)"
+        case .tar: return L("TAR (ohne Kompression)")
         }
     }
     var ext: String {
@@ -92,17 +92,17 @@ private func text(_ p: UnsafePointer<CChar>?) -> String? {
 }
 
 private func failure(_ a: OpaquePointer) -> PackError {
-    let m = text(archive_error_string(a)) ?? "Unbekannter Fehler"
+    let m = text(archive_error_string(a)) ?? L("Unbekannter Fehler")
     let l = m.lowercased()
     if l.contains("passphrase") { return .password }
     if l.contains("encrypt") || l.contains("crypto") {
-        return .message("Dieses Archiv ist auf eine Weise verschlüsselt, die nicht unterstützt wird. Passwörter funktionieren nur bei ZIP-Archiven.")
+        return .message(L("Dieses Archiv ist auf eine Weise verschlüsselt, die nicht unterstützt wird. Passwörter funktionieren nur bei ZIP-Archiven."))
     }
     if l.contains("unrecognized archive format") {
-        return .message("Die Datei ist kein lesbares Archiv oder sie ist beschädigt.")
+        return .message(L("Die Datei ist kein lesbares Archiv oder sie ist beschädigt."))
     }
-    if l.contains("crc") || l.contains("checksum") { return .message("Prüfsummenfehler, die Daten sind beschädigt (\(m)).") }
-    if l.contains("truncated") { return .message("Das Archiv ist unvollständig (\(m)).") }
+    if l.contains("crc") || l.contains("checksum") { return .message(L("Prüfsummenfehler, die Daten sind beschädigt (%@).", m)) }
+    if l.contains("truncated") { return .message(L("Das Archiv ist unvollständig (%@).", m)) }
     return .message(m)
 }
 
@@ -210,7 +210,7 @@ private final class Reader {
             if r == EOF_ {
                 if let x = expected, x != UInt32(truncatingIfNeeded: crc) {
                     expected = nil
-                    throw PackError.message("Prüfsummenfehler, die Daten sind beschädigt.")
+                    throw PackError.message(L("Prüfsummenfehler, die Daten sind beschädigt."))
                 }
                 return nil
             }
@@ -242,7 +242,7 @@ enum Engine {
         if e == "tar" || e == "7z" || e == "zip" || e.range(of: "^part\\d+$", options: .regularExpression) != nil {
             n = n.deletingPathExtension as NSString
         }
-        return n.length == 0 ? "Archiv" : n as String
+        return n.length == 0 ? L("Archiv") : n as String
     }
 
     /// Alle Teile eines mehrteiligen Archivs in der richtigen Reihenfolge.
@@ -353,7 +353,7 @@ enum Engine {
         }
         info.formatName = info.format?.title
             ?? (f == 0xD0000 ? "RAR" : f == 0x100000 ? "RAR5"
-                : f == 0x90000 ? "Einzelne gepackte Datei" : (text(archive_format_name(r.a)) ?? "Unbekannt"))
+                : f == 0x90000 ? L("Einzelne gepackte Datei") : (text(archive_format_name(r.a)) ?? L("Unbekannt")))
         if !single { info.format = nil }
         info.packedSize = r.total
         return info
@@ -375,7 +375,7 @@ enum Engine {
                         mode initial: OverwriteMode, password: String? = nil, progress: JobProgress,
                         onConflict: (String) -> ConflictAnswer? = { _ in nil }) throws -> Report {
         try FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
-        guard let real = realpath(dest.path, nil) else { throw PackError.message("Der Zielordner ist nicht erreichbar.") }
+        guard let real = realpath(dest.path, nil) else { throw PackError.message(L("Der Zielordner ist nicht erreichbar.")) }
         let root = String(cString: real); free(real)
         let prefix = root == "/" ? "/" : root + "/"
 
@@ -399,7 +399,7 @@ enum Engine {
             progress.fraction = r.fraction
             let rawPath = r.path(e)
             guard let path = safePath(rawPath) else {
-                report.problems.append("\(rawPath): unsicherer Pfad, übersprungen"); continue
+                report.problems.append("\(rawPath): " + L("unsicherer Pfad, übersprungen")); continue
             }
             if path.isEmpty || !isSelected(path, selection) { continue }
             let rel = !strip.isEmpty && path.hasPrefix(strip + "/") ? String(path.dropFirst(strip.count + 1)) : path
@@ -410,13 +410,13 @@ enum Engine {
             if type == TYPE_DIR {
                 archive_entry_set_pathname(e, target)
                 if archive_write_header(d, e) < WARN {
-                    report.problems.append("\(rel): \(text(archive_error_string(d)) ?? "Ordner nicht anlegbar")")
+                    report.problems.append("\(rel): " + (text(archive_error_string(d)) ?? L("Ordner nicht anlegbar")))
                 }
                 continue
             }
             let hard = text(archive_entry_hardlink(e))
             guard type == TYPE_FILE || type == TYPE_LINK || hard != nil else {
-                report.problems.append("\(rel): Sonderdatei, übersprungen"); continue
+                report.problems.append("\(rel): " + L("Sonderdatei, übersprungen")); continue
             }
 
             if exists(target) {
@@ -433,11 +433,11 @@ enum Engine {
             let tmp = (target as NSString).deletingLastPathComponent + "/.osrar-" + UUID().uuidString
             do {
                 if let hard {
-                    guard let h = safePath(hard) else { throw PackError.message("unsicherer Verweis") }
+                    guard let h = safePath(hard) else { throw PackError.message(L("unsicherer Verweis")) }
                     let hrel = !strip.isEmpty && h.hasPrefix(strip + "/") ? String(h.dropFirst(strip.count + 1)) : h
-                    guard let hp = realpath(prefix + hrel, nil) else { throw PackError.message("Das Ziel des Verweises fehlt") }
+                    guard let hp = realpath(prefix + hrel, nil) else { throw PackError.message(L("Das Ziel des Verweises fehlt")) }
                     let hs = String(cString: hp); free(hp)
-                    guard hs.hasPrefix(prefix) else { throw PackError.message("unsicherer Verweis") }
+                    guard hs.hasPrefix(prefix) else { throw PackError.message(L("unsicherer Verweis")) }
                     archive_entry_set_hardlink(e, hs)
                 }
                 // Erst lesen, dann schreiben: bei falschem Passwort entsteht keine leere Datei
@@ -495,15 +495,15 @@ enum Engine {
             try progress.check()
             if excluding.contains(path) || (name as NSString).lastPathComponent == ".DS_Store" { return }
             var s = stat()
-            guard lstat(path, &s) == 0 else { problems.append("\(name): nicht lesbar"); return }
+            guard lstat(path, &s) == 0 else { problems.append("\(name): " + L("nicht lesbar")); return }
             let t = s.st_mode & 0o170000
-            guard t == TYPE_FILE || t == TYPE_DIR || t == TYPE_LINK else { problems.append("\(name): Sonderdatei, übersprungen"); return }
+            guard t == TYPE_FILE || t == TYPE_DIR || t == TYPE_LINK else { problems.append("\(name): " + L("Sonderdatei, übersprungen")); return }
             // Umlaute zusammengesetzt speichern, damit Windows die Namen richtig zeigt
             out.append(Source(disk: path, name: name.precomposedStringWithCanonicalMapping, st: s))
             if t == TYPE_DIR {
                 do {
                     for c in try FileManager.default.contentsOfDirectory(atPath: path).sorted() { try add(path + "/" + c, name + "/" + c) }
-                } catch let e as PackError { throw e } catch { problems.append("\(name): Ordner nicht lesbar") }
+                } catch let e as PackError { throw e } catch { problems.append("\(name): " + L("Ordner nicht lesbar")) }
             }
         }
         for u in urls { try add(u.path, (prefix.isEmpty ? "" : prefix + "/") + u.lastPathComponent) }
@@ -565,7 +565,7 @@ enum Engine {
                     try progress.check()
                     let n = read(fd, buf, Int(min(Int64(size), left)))
                     if n < 0 { throw PackError.message("\(s.name): \(String(cString: strerror(errno)))") }
-                    if n == 0 { throw PackError.message("\(s.name) wurde während des Packens verändert.") }
+                    if n == 0 { throw PackError.message(L("%@ wurde während des Packens verändert.", s.name)) }
                     if archive_write_data(w, buf, n) < 0 { throw failure(w) }
                     left -= Int64(n); done += Int64(n)
                     progress.fraction = from + (1 - from) * Double(done) / Double(total)
@@ -589,7 +589,7 @@ enum Engine {
         var report = Report()
         let tmp = tempPath(for: output)
         let sources = try scan(files, prefix: "", excluding: [output.path, tmp], progress: progress, problems: &report.problems)
-        if sources.isEmpty { throw PackError.message("Es gibt nichts zu packen.") }
+        if sources.isEmpty { throw PackError.message(L("Es gibt nichts zu packen.")) }
         let w = try openWriter(tmp, format, level: level, password: password)
         defer { archive_write_free(w); unlink(tmp) }
         try write(sources, to: w, progress: progress, from: 0, report: &report)
@@ -599,7 +599,7 @@ enum Engine {
 
     /// Schreibt das Archiv neu: ohne `remove`, dafür mit `add` im Ordner `prefix`.
     static func modify(_ info: ArchiveInfo, remove: Set<String> = [], add: [URL] = [], prefix: String = "", progress: JobProgress) throws -> Report {
-        guard let format = info.format, info.canModify else { throw PackError.message("Dieses Archiv kann nur gelesen werden.") }
+        guard let format = info.format, info.canModify else { throw PackError.message(L("Dieses Archiv kann nur gelesen werden.")) }
         var report = Report()
         let tmp = tempPath(for: info.url)
         let sources = try scan(add, prefix: prefix, excluding: [info.url.path, tmp], progress: progress, problems: &report.problems)
@@ -612,7 +612,7 @@ enum Engine {
         while let e = try r.next() {
             try progress.check()
             let raw = r.path(e)
-            guard let p = safePath(raw) else { throw PackError.message("Das Archiv enthält unsichere Pfade und wird nicht verändert.") }
+            guard let p = safePath(raw) else { throw PackError.message(L("Das Archiv enthält unsichere Pfade und wird nicht verändert.")) }
             if isSelected(p, remove) || replaced.contains(p.precomposedStringWithCanonicalMapping) { continue }
             progress.file = p
             if archive_write_header(w, e) < WARN { throw failure(w) }
@@ -626,7 +626,7 @@ enum Engine {
             if archive_write_finish_entry(w) < WARN { throw failure(w) }
             kept += 1
         }
-        if kept == 0 && sources.isEmpty { throw PackError.message("Danach wäre das Archiv leer. Lösche stattdessen die ganze Archivdatei.") }
+        if kept == 0 && sources.isEmpty { throw PackError.message(L("Danach wäre das Archiv leer. Lösche stattdessen die ganze Archivdatei.")) }
         try write(sources, to: w, progress: progress, from: share, report: &report)
         var st = stat()
         if lstat(info.url.path, &st) == 0 { chmod(tmp, st.st_mode & 0o777) }

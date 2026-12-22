@@ -15,7 +15,7 @@ final class FormPanel: NSObject {
         head.lineBreakMode = .byTruncatingMiddle
         head.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         ok.target = self; ok.action = #selector(accept); ok.keyEquivalent = "\r"; ok.bezelStyle = .rounded
-        let cancel = NSButton(title: "Abbrechen", target: self, action: #selector(abort))
+        let cancel = NSButton(title: L("Abbrechen"), target: self, action: #selector(abort))
         cancel.keyEquivalent = "\u{1b}"
         let spacer = NSView(); spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         let buttons = NSStackView(views: [spacer, cancel, ok])
@@ -79,13 +79,13 @@ final class FolderField: NSStackView {
         field.stringValue = path
         field.widthAnchor.constraint(greaterThanOrEqualToConstant: 240).isActive = true
         addArrangedSubview(field)
-        addArrangedSubview(NSButton(title: "Auswählen …", target: self, action: #selector(choose)))
+        addArrangedSubview(NSButton(title: L("Auswählen …"), target: self, action: #selector(choose)))
     }
     var path: String { (field.stringValue.trimmingCharacters(in: .whitespaces) as NSString).expandingTildeInPath }
     @objc private func choose() {
         let p = NSOpenPanel()
         p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true
-        p.prompt = "Auswählen"
+        p.prompt = L("Auswählen")
         if p.runModal() == .OK, let u = p.url { field.stringValue = u.path }
     }
 }
@@ -96,30 +96,30 @@ final class AddDialog: NSObject {
     private let form: FormPanel
     private let name = NSTextField(), folder: FolderField
     private let format = popup(ArchiveFormat.allCases.map(\.title))
-    private let level = popup(["Speichern (ohne Kompression)", "Schnell", "Normal", "Beste (langsam)"], selected: 2)
+    private let level = popup([L("Speichern (ohne Kompression)"), L("Schnell"), L("Normal"), L("Beste (langsam)")], selected: 2)
     private let pw1 = NSSecureTextField(), pw2 = NSSecureTextField()
-    private let trash = NSButton(checkboxWithTitle: "Originale danach in den Papierkorb legen", target: nil, action: nil)
+    private let trash = NSButton(checkboxWithTitle: L("Originale danach in den Papierkorb legen"), target: nil, action: nil)
     private var current: ArchiveFormat { ArchiveFormat.allCases[format.indexOfSelectedItem] }
 
     init(files: [URL], folder dir: URL) {
-        let what = files.count == 1 ? "„\(files[0].lastPathComponent)“" : "\(files.count) Objekte"
-        form = FormPanel(title: "\(what) zu einem Archiv packen", ok: "Packen")
+        let what = files.count == 1 ? quoted(files[0].lastPathComponent) : L("%d Objekte", files.count)
+        form = FormPanel(title: L("%@ zu einem Archiv packen", what), ok: L("Packen"))
         folder = FolderField(dir.path)
         super.init()
         let base = files.count == 1 ? (files[0].hasDirectoryPath ? files[0].lastPathComponent : files[0].deletingPathExtension().lastPathComponent)
                                     : dir.lastPathComponent
-        name.stringValue = "\(base == "/" ? "Archiv" : base).zip"
+        name.stringValue = "\(base == "/" ? L("Archiv") : base).zip"
         format.target = self; format.action = #selector(formatChanged)
-        form.row("Archivname:", name); form.row("Speichern in:", folder)
-        form.row("Format:", format); form.row("Kompression:", level)
-        form.row("Passwort:", pw1); form.row("Wiederholen:", pw2)
-        form.row("", FormPanel.note("Passwörter gibt es nur für ZIP (AES-256). Dateinamen bleiben auch mit Passwort sichtbar."))
+        form.row(L("Archivname:"), name); form.row(L("Speichern in:"), folder)
+        form.row(L("Format:"), format); form.row(L("Kompression:"), level)
+        form.row(L("Passwort:"), pw1); form.row(L("Wiederholen:"), pw2)
+        form.row("", FormPanel.note(L("Passwörter gibt es nur für ZIP (AES-256). Dateinamen bleiben auch mit Passwort sichtbar.")))
         form.row("", trash)
         form.validate = { [unowned self] in
-            if name.stringValue.trimmingCharacters(in: .whitespaces).isEmpty || name.stringValue.contains("/") { return "Bitte gib einen gültigen Archivnamen ein." }
+            if name.stringValue.trimmingCharacters(in: .whitespaces).isEmpty || name.stringValue.contains("/") { return L("Bitte gib einen gültigen Archivnamen ein.") }
             var d: ObjCBool = false
-            if !FileManager.default.fileExists(atPath: folder.path, isDirectory: &d) || !d.boolValue { return "Den Zielordner gibt es nicht." }
-            if current == .zip && pw1.stringValue != pw2.stringValue { return "Die beiden Passwörter stimmen nicht überein." }
+            if !FileManager.default.fileExists(atPath: folder.path, isDirectory: &d) || !d.boolValue { return L("Den Zielordner gibt es nicht.") }
+            if current == .zip && pw1.stringValue != pw2.stringValue { return L("Die beiden Passwörter stimmen nicht überein.") }
             return nil
         }
     }
@@ -150,18 +150,18 @@ struct ExtractOptions { var dest: URL; var mode: OverwriteMode; var subfolder: B
 
 final class ExtractDialog {
     private let form: FormPanel, folder: FolderField
-    private let mode = popup(["Nachfragen", "Überschreiben", "Überspringen", "Automatisch umbenennen"])
+    private let mode = popup([L("Nachfragen"), L("Überschreiben"), L("Überspringen"), L("Automatisch umbenennen")])
     private let sub: NSButton
-    private let reveal = NSButton(checkboxWithTitle: "Zielordner danach im Finder zeigen", target: nil, action: nil)
+    private let reveal = NSButton(checkboxWithTitle: L("Zielordner danach im Finder zeigen"), target: nil, action: nil)
 
     init(title: String, folder dir: URL, subfolder: String) {
-        form = FormPanel(title: title, ok: "Entpacken")
+        form = FormPanel(title: title, ok: L("Entpacken"))
         folder = FolderField(dir.path)
         sub = NSButton(checkboxWithTitle: subfolder, target: nil, action: nil)
         sub.state = .on
-        form.row("Entpacken nach:", folder); form.row("", sub)
-        form.row("Vorhandene Dateien:", mode); form.row("", reveal)
-        form.validate = { [unowned self] in folder.path.hasPrefix("/") ? nil : "Bitte wähle einen Zielordner." }
+        form.row(L("Entpacken nach:"), folder); form.row("", sub)
+        form.row(L("Vorhandene Dateien:"), mode); form.row("", reveal)
+        form.validate = { [unowned self] in folder.path.hasPrefix("/") ? nil : L("Bitte wähle einen Zielordner.") }
     }
     func run(on w: NSWindow) -> ExtractOptions? {
         guard form.run(on: w) else { return nil }
@@ -174,7 +174,7 @@ final class ExtractDialog {
 final class ProgressSheet: NSObject {
     let window = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 440, height: 150), styleMask: [.titled], backing: .buffered, defer: true)
     private let bar = NSProgressIndicator(), file = NSTextField(labelWithString: " "), info = NSTextField(labelWithString: " ")
-    private let cancel = NSButton(title: "Abbrechen", target: nil, action: nil)
+    private let cancel = NSButton(title: L("Abbrechen"), target: nil, action: nil)
     private let progress: JobProgress, start = Date()
     private var timer: Timer?
 
@@ -200,7 +200,7 @@ final class ProgressSheet: NSObject {
         let f = progress.fraction, s = Date().timeIntervalSince(start)
         bar.doubleValue = f; file.stringValue = progress.file
         func clock(_ t: Double) -> String { String(format: "%d:%02d", Int(t) / 60, Int(t) % 60) }
-        info.stringValue = "\(Int(f * 100)) %   Zeit \(clock(s))" + (s > 2 && f > 0.02 && f < 1 ? "   Rest etwa \(clock(s / f - s))" : "")
+        info.stringValue = "\(Int(f * 100)) %   " + L("Zeit %@", clock(s)) + (s > 2 && f > 0.02 && f < 1 ? "   " + L("Rest etwa %@", clock(s / f - s)) : "")
     }
     @objc private func stop() { progress.cancel(); cancel.isEnabled = false }
     func close() { timer?.invalidate(); window.sheetParent?.endSheet(window); window.orderOut(nil) }
